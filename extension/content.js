@@ -1,15 +1,19 @@
 (() => {
   "use strict";
+  const host = location.hostname.toLowerCase();
+  const isPocket = host.includes("pocketoption");
+  const isQuotex = host.includes("quotex");
+  if (!isPocket && !isQuotex) return;
   if (window.__OTC_TRADER_PANEL__) return;
   window.__OTC_TRADER_PANEL__ = true;
 
-  const host = location.hostname.toLowerCase();
-  const platform = host.includes("quotex") ? "QUOTEX" :
-    (host.includes("pocketoption") ? "POCKET OPTION" : "UNKNOWN");
-
+  const defaults = {
+    amountPerTrade: 1, tradeCount: 1, minPayout: 85,
+    timeframe: "1m", dailyLossLimitPct: 5, maxConsecutiveLosses: 3
+  };
   const root = document.createElement("section");
   root.id = "otc-trader-panel";
-  root.setAttribute("aria-label", "OTC Trader floating panel");
+  root.setAttribute("aria-label", "OTC Trader demo panel");
   root.innerHTML = `
     <header id="otc-head">
       <span class="otc-brand">OTC <b>TRADER</b></span>
@@ -18,121 +22,106 @@
     </header>
     <div class="otc-platform" id="otc-platform"></div>
     <div class="otc-signal" id="otc-signal">WAIT</div>
-    <div class="otc-reason" id="otc-reason">در انتظار دادهٔ معتبر کندل (OHLC)</div>
+    <div class="otc-reason" id="otc-reason">پنل آماده است؛ اتصال داده و تحلیل هنوز تأیید نشده.</div>
     <div class="otc-line"><span>وضعیت صفحه</span><b id="otc-scan">در حال بررسی…</b></div>
-    <div class="otc-line"><span>دادهٔ قیمت</span><b class="otc-warn">متصل نیست</b></div>
-    <section class="otc-settings" aria-label="تنظیمات معاملات آزمایشی">
+    <section class="otc-settings">
       <div class="otc-settings-title">تنظیمات معاملات دمو</div>
       <label for="otc-amount">مبلغ هر معامله</label>
-      <input id="otc-amount" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" value="1">
-      <label for="otc-count">تعداد معاملات</label>
-      <input id="otc-count" type="number" min="1" max="1000" step="1" inputmode="numeric" value="1">
-      <div class="otc-total">مجموع مبلغ برنامه‌ریزی‌شده: <b id="otc-total">1.00</b></div>
-      <div class="otc-limit" id="otc-config-status">حداکثر تعداد: ۱۰۰۰ معامله؛ فقط تنظیم دمو</div>
+      <input id="otc-amount" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal">
+      <label for="otc-count">تعداد معاملات (حداکثر ۱۰۰۰)</label>
+      <input id="otc-count" type="number" min="1" max="1000" step="1" inputmode="numeric">
+      <div class="otc-total">مجموع مبلغ برنامه‌ریزی‌شده: <b id="otc-total">—</b></div>
+      <label for="otc-payout">حداقل درصد پرداخت</label>
+      <input id="otc-payout" type="number" min="85" max="100" step="1">
+      <label for="otc-tf">تایم‌فریم تحلیل</label>
+      <select id="otc-tf">
+        <option value="1m">۱ دقیقه</option><option value="5m">۵ دقیقه</option>
+        <option value="15m">۱۵ دقیقه</option><option value="30m">۳۰ دقیقه</option>
+      </select>
+      <label for="otc-loss">حد توقف زیان روزانه (%)</label>
+      <input id="otc-loss" type="number" min="1" max="5" step="0.5">
+      <label for="otc-streak">حداکثر باخت متوالی</label>
+      <input id="otc-streak" type="number" min="1" max="3" step="1">
+      <div class="otc-limit" id="otc-config-status">در حال بارگذاری تنظیمات…</div>
     </section>
-    <div class="otc-line"><span>اجرای سفارش</span><b>غیرفعال</b></div>
-    <footer>تنظیمات دمو • بدون سفارش‌گذاری خودکار</footer>
+    <div class="otc-line"><span>وضعیت سفارش‌گذاری</span><b>خاموش — فقط دمو</b></div>
+    <footer>بدون ارسال سفارش به کارگزار • سیگنال تضمین سود نیست</footer>
   `;
-  document.documentElement.appendChild(root);
+  (document.documentElement || document).appendChild(root);
 
-  const platformNode = root.querySelector("#otc-platform");
-  const scanNode = root.querySelector("#otc-scan");
-  const reasonNode = root.querySelector("#otc-reason");
-  platformNode.textContent = platform;
-
-  // Demo-only sizing preferences. These values are stored locally and never
-  // sent to either broker or used to place orders.
-  const amountInput = root.querySelector("#otc-amount");
-  const countInput = root.querySelector("#otc-count");
-  const totalNode = root.querySelector("#otc-total");
-  const configStatus = root.querySelector("#otc-config-status");
+  const $ = id => root.querySelector("#" + id);
+  $("otc-platform").textContent = isPocket ? "POCKET OPTION" : "QUOTEX";
   const storage = globalThis.chrome?.storage?.local;
-
-  const readConfig = () => {
-    const amount = Number(amountInput.value);
-    const count = Number(countInput.value);
-    const validAmount = Number.isFinite(amount) && amount >= 0.01 && amount <= 1000000;
-    const validCount = Number.isInteger(count) && count >= 1 && count <= 1000;
-    if (!validAmount || !validCount) {
-      totalNode.textContent = "—";
-      configStatus.textContent = "مبلغ باید بین ۰٫۰۱ تا ۱٬۰۰۰٬۰۰۰ و تعداد بین ۱ تا ۱۰۰۰ باشد.";
-      configStatus.classList.add("otc-invalid");
-      return null;
+  const fields = {
+    amountPerTrade: "otc-amount", tradeCount: "otc-count",
+    minPayout: "otc-payout", timeframe: "otc-tf",
+    dailyLossLimitPct: "otc-loss", maxConsecutiveLosses: "otc-streak"
+  };
+  const status = $("otc-config-status");
+  function collect() {
+    const cfg = {};
+    for (const [key, id] of Object.entries(fields)) {
+      const el = $(id);
+      cfg[key] = key === "timeframe" ? el.value : Number(el.value);
     }
-    totalNode.textContent = (amount * count).toFixed(2);
-    configStatus.textContent = "تنظیمات دمو معتبر است؛ هیچ سفارشی ارسال نمی‌شود.";
-    configStatus.classList.remove("otc-invalid");
-    return { amountPerTrade: amount, tradeCount: count };
-  };
-
-  const saveConfig = () => {
-    const config = readConfig();
-    if (config && storage) storage.set({ otcDemoConfig: config });
-  };
-
-  if (storage) {
-    storage.get("otcDemoConfig", result => {
-      const saved = result?.otcDemoConfig;
-      if (saved) {
-        if (Number.isFinite(Number(saved.amountPerTrade))) amountInput.value = String(saved.amountPerTrade);
-        if (Number.isInteger(Number(saved.tradeCount))) countInput.value = String(saved.tradeCount);
-      }
-      readConfig();
-    });
-  } else {
-    readConfig();
+    const valid = Number.isFinite(cfg.amountPerTrade) && cfg.amountPerTrade >= .01 &&
+      cfg.amountPerTrade <= 1000000 &&
+      Number.isInteger(cfg.tradeCount) && cfg.tradeCount >= 1 && cfg.tradeCount <= 1000 &&
+      Number.isInteger(cfg.minPayout) && cfg.minPayout >= 85 && cfg.minPayout <= 100 &&
+      ["1m","5m","15m","30m"].includes(cfg.timeframe) &&
+      cfg.dailyLossLimitPct >= 1 && cfg.dailyLossLimitPct <= 5 &&
+      Number.isInteger(cfg.maxConsecutiveLosses) && cfg.maxConsecutiveLosses >= 1 &&
+      cfg.maxConsecutiveLosses <= 3;
+    $("otc-total").textContent = valid ? (cfg.amountPerTrade * cfg.tradeCount).toFixed(2) : "—";
+    status.textContent = valid
+      ? "تنظیمات معتبر و ذخیره‌شده؛ فعلاً فقط برای پایش دمو."
+      : "مقادیر نامعتبر است؛ تعداد ۱ تا ۱۰۰۰ و پرداخت حداقل ۸۵٪ باشد.";
+    status.classList.toggle("otc-invalid", !valid);
+    return valid ? cfg : null;
   }
-  amountInput.addEventListener("change", saveConfig);
-  countInput.addEventListener("change", saveConfig);
+  function save() {
+    const cfg = collect();
+    if (cfg && storage) storage.set({ otcDemoConfig: cfg });
+  }
+  function load(saved) {
+    const cfg = { ...defaults, ...(saved || {}) };
+    for (const [key, id] of Object.entries(fields)) $(id).value = String(cfg[key]);
+    collect();
+  }
+  if (storage) storage.get("otcDemoConfig", result => load(result?.otcDemoConfig));
+  else load(null);
+  for (const id of Object.values(fields)) $(id).addEventListener("change", save);
 
-  // Inspect only visible page text for a lightweight page-health indicator.
-  // Never read cookies, local/session storage, auth tokens, or chart internals.
-  const visibleText = () => {
-    const body = document.body;
-    if (!body) return "";
-    return (body.innerText || "").slice(0, 12000).toLowerCase();
+  const text = () => (document.body?.innerText || "").slice(0, 10000);
+  const updatePageStatus = () => {
+    $("otc-scan").textContent = text().length > 80 ? "صفحه معاملاتی شناسایی شد" : "محتوای صفحه کم است";
   };
-  const updateScan = () => {
-    const text = visibleText();
-    const hasPage = text.length > 80;
-    scanNode.textContent = hasPage ? "صفحه قابل مشاهده است" : "اطلاعات صفحه کم است";
-    reasonNode.textContent = hasPage
-      ? "صفحه شناسایی شد؛ برای سیگنال باید کندل‌های OHLC معتبر از منبع مجاز وصل شوند."
-      : "هنوز محتوای کافی از صفحهٔ معاملاتی دیده نمی‌شود.";
-  };
-  updateScan();
-
-  let scanTimer;
+  updatePageStatus();
+  let timer;
   const observer = new MutationObserver(() => {
-    clearTimeout(scanTimer);
-    scanTimer = setTimeout(updateScan, 700);
+    clearTimeout(timer); timer = setTimeout(updatePageStatus, 700);
   });
   observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
 
-  // Drag support for mouse and touch through Pointer Events.
-  const head = root.querySelector("#otc-head");
+  const head = $("otc-head");
   let drag = null;
-  head.addEventListener("pointerdown", (event) => {
-    if (event.target.closest("button")) return;
-    const rect = root.getBoundingClientRect();
-    drag = {x:event.clientX, y:event.clientY, left:rect.left, top:rect.top};
-    head.setPointerCapture(event.pointerId);
+  head.addEventListener("pointerdown", e => {
+    if (e.target.closest("button")) return;
+    const r = root.getBoundingClientRect();
+    drag = { x:e.clientX, y:e.clientY, left:r.left, top:r.top };
+    head.setPointerCapture(e.pointerId);
   });
-  head.addEventListener("pointermove", (event) => {
+  head.addEventListener("pointermove", e => {
     if (!drag) return;
-    const left = Math.max(0, Math.min(innerWidth - root.offsetWidth, drag.left + event.clientX - drag.x));
-    const top = Math.max(0, Math.min(innerHeight - 48, drag.top + event.clientY - drag.y));
-    root.style.left = left + "px";
-    root.style.top = top + "px";
-    root.style.right = "auto";
-    root.style.bottom = "auto";
+    root.style.left = Math.max(0, Math.min(innerWidth-root.offsetWidth, drag.left+e.clientX-drag.x))+"px";
+    root.style.top = Math.max(0, Math.min(innerHeight-48, drag.top+e.clientY-drag.y))+"px";
+    root.style.right = "auto"; root.style.bottom = "auto";
   });
-  const stopDrag = () => { drag = null; };
-  head.addEventListener("pointerup", stopDrag);
-  head.addEventListener("pointercancel", stopDrag);
-
-  root.querySelector("#otc-min").addEventListener("click", () => {
+  const stop = () => { drag = null; };
+  head.addEventListener("pointerup", stop);
+  head.addEventListener("pointercancel", stop);
+  $("otc-min").addEventListener("click", () => {
     root.classList.toggle("otc-collapsed");
-    root.querySelector("#otc-min").textContent = root.classList.contains("otc-collapsed") ? "+" : "—";
+    $("otc-min").textContent = root.classList.contains("otc-collapsed") ? "+" : "—";
   });
 })();
