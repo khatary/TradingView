@@ -52,6 +52,7 @@
 #otc-trader-panel.otc-collapsed #otc-platform,
 #otc-trader-panel.otc-collapsed .otc-signal,
 #otc-trader-panel.otc-collapsed .otc-reason,
+#otc-trader-panel.otc-collapsed .otc-settings,
 #otc-trader-panel.otc-collapsed .otc-line,
 #otc-trader-panel.otc-collapsed footer {display:none;}
 @media (max-width:420px) {
