@@ -3,7 +3,8 @@
   const host = location.hostname.toLowerCase();
   const isPocket = host.includes("pocketoption");
   const isQuotex = host.includes("quotex");
-  if (!isPocket && !isQuotex) return;
+  const isTradeStudy = host === "trade.study" || host.endsWith(".trade.study");
+  if (!isPocket && !isQuotex && !isTradeStudy) return;
   if (window.__OTC_TRADER_PANEL__) return;
   window.__OTC_TRADER_PANEL__ = true;
 
@@ -47,10 +48,10 @@
     <div class="otc-line"><span>وضعیت سفارش‌گذاری</span><b>خاموش — فقط دمو</b></div>
     <footer>بدون ارسال سفارش به کارگزار • سیگنال تضمین سود نیست</footer>
   `;
-  (document.documentElement || document).appendChild(root);
 
+  (document.documentElement || document).appendChild(root);
   const $ = id => root.querySelector("#" + id);
-  $("otc-platform").textContent = isPocket ? "POCKET OPTION" : "QUOTEX";
+  $("otc-platform").textContent = isTradeStudy ? "TRADE STUDY" : (isPocket ? "POCKET OPTION" : "QUOTEX");
   const storage = globalThis.chrome?.storage?.local;
   const fields = {
     amountPerTrade: "otc-amount", tradeCount: "otc-count",
