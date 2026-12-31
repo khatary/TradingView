@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const host = location.hostname.toLowerCase();
-  const platform = host.includes("pocketoption") ? "pocket-option" : (host === "quotex.com" || host.endsWith(".quotex.com") || host === "quotex.io" || host.endsWith(".quotex.io")) ? "quotex" : (host === "trade.study" || host.endsWith(".trade.study")) ? "trade-study" : null;
+  const platform = (host.includes("pocketoption") || host === "po.trade" || host.endsWith(".po.trade")) ? "pocket-option" : (host === "quotex.com" || host.endsWith(".quotex.com") || host === "quotex.io" || host.endsWith(".quotex.io")) ? "quotex" : (host === "trade.study" || host.endsWith(".trade.study")) ? "trade-study" : null;
   const path = location.pathname.toLowerCase();
   function detectAccountType() {
     const p = location.pathname.toLowerCase().replace(/\/+$/, "") || "/";
@@ -29,14 +29,14 @@
     <div class="otc-signal" id="otc-signal">WAIT</div>
     <div id="otc-reason">برای شروع، نماد را انتخاب کنید.</div>
     <div class="otc-line"><span>اتصال داده</span><b id="otc-data-status">در انتظار</b></div>
-    <button id="otc-analysis" class="otc-main">روشن‌کردن تحلیل خودکار</button>
+    <div class="otc-switch-row"><span>تحلیل خودکار</span><button id="otc-analysis" class="otc-switch" type="button" role="switch" aria-checked="false"><i></i><b>خاموش</b></button></div>
     <div class="otc-settings">
       <b>تنظیمات دمو</b>
       <label>مبلغ هر معامله</label><input id="otc-amount" type="number" min="0.01" step="0.01" value="1">
       <label>تعداد معاملات (۱ تا ۱۰۰۰)</label><input id="otc-count" type="number" min="1" max="1000" step="1" value="1">
       <div class="otc-line"><span>مجموع مبلغ</span><b id="otc-total">1</b></div>
-      <button id="otc-trade" class="otc-main otc-disabled" disabled>معامله خودکار: غیرفعال</button>
-      <small>ثبت سفارش هنوز به API رسمی/مجاز پلتفرم متصل و آزمایش نشده است؛ این کلید عمداً غیرفعال است.</small>
+      <div class="otc-switch-row"><span>معامله خودکار</span><button id="otc-trade" class="otc-switch" type="button" role="switch" aria-checked="false"><i></i><b>خاموش</b></button></div>
+      <small id="otc-trade-note">این کلید فقط وضعیت آماده‌سازی را تغییر می‌دهد؛ ثبت سفارش واقعی به اتصال رسمی و مجاز بروکر نیاز دارد و از این افزونه انجام نمی‌شود.</small>
     </div>
     <div class="otc-line"><span>پلتفرم</span><b id="otc-platform-status"></b></div>
     <footer>سیگنال تحلیلی تضمین سود نیست. ابتدا فقط دمو.</footer>`;
@@ -56,7 +56,7 @@
   }
   window.addEventListener("popstate", syncAccountRoute);
   setInterval(syncAccountRoute, 1000);
-  let symbols = [], busy = false;
+  let symbols = [], busy = false, analysisEnabled = false, tradeArmed = false, analysisTimer = null;
   const fmt = n => Number(n).toLocaleString(undefined,{maximumFractionDigits:6});
   function setStatus(s){ $("otc-data-status").textContent=s; }
   async function api(path){
@@ -138,10 +138,39 @@
     }catch(e){$("otc-signal").textContent="WAIT";$("otc-reason").textContent="تحلیل انجام نشد: "+e.message;setStatus("قطع/خطای منبع داده");}
     finally{busy=false;}
   }
-  $("otc-analysis").textContent="تحلیل یک‌باره (صرفه‌جویی در سهمیه)";
-  $("otc-analysis").addEventListener("click",analyze);
+  const analysisButton=$("otc-analysis");
+  const tradeButton=$("otc-trade");
+  function paintSwitch(button,on,labelOn="روشن",labelOff="خاموش"){
+    button.classList.toggle("is-on",on);
+    button.setAttribute("aria-checked",String(on));
+    button.querySelector("b").textContent=on?labelOn:labelOff;
+  }
+  function stopAutoAnalysis(){
+    analysisEnabled=false;
+    if(analysisTimer!==null){clearInterval(analysisTimer);analysisTimer=null;}
+    paintSwitch(analysisButton,false);
+  }
+  analysisButton.addEventListener("click",()=>{
+    if(analysisEnabled){stopAutoAnalysis();setStatus("تحلیل خودکار خاموش شد");return;}
+    if(platform==="trade-study"){setStatus("برای این پلتفرم منبع داده تأیید نشده");return;}
+    if(!$("otc-symbol").value){setStatus("ابتدا نماد را انتخاب کنید");return;}
+    analysisEnabled=true;
+    paintSwitch(analysisButton,true);
+    analyze();
+    // Free OTCFeed plan: 2 candle requests per analysis; 65-minute cadence stays within the daily quota.
+    analysisTimer=setInterval(()=>{if(analysisEnabled)analyze();},65*60*1000);
+    setStatus("تحلیل خودکار روشن شد • بررسی هر ۶۵ دقیقه");
+  });
+  tradeButton.addEventListener("click",()=>{
+    tradeArmed=!tradeArmed;
+    paintSwitch(tradeButton,tradeArmed,"آماده","خاموش");
+    $("otc-trade-note").textContent=tradeArmed
+      ? "حالت آماده‌سازی روشن است؛ این نسخه سفارش واقعی به Pocket Option ارسال نمی‌کند."
+      : "حالت آماده‌سازی خاموش است؛ هیچ سفارشی از افزونه ارسال نمی‌شود.";
+  });
   $("otc-refresh").addEventListener("click",refresh);
   $("otc-symbol").addEventListener("change",()=>{
+    if(analysisEnabled){stopAutoAnalysis();setStatus("با تغییر نماد، تحلیل خودکار متوقف شد؛ دوباره روشنش کنید.");}
     $("otc-signal").textContent="WAIT";
     $("otc-reason").textContent="نماد عوض شد؛ برای دریافت نمودار، «به‌روزرسانی» و برای تحلیل، «تحلیل یک‌باره» را بزنید.";
     draw([]);
