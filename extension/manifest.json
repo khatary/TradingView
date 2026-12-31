@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "OTC Trader — Floating Analysis Panel",
   "version": "0.4.0",
-  "description": "انتخاب نماد، نمودار کندل و تحلیل خودکار دمو.",
+  "description": "پنل شناور تحلیل برای Trade Study و Quotex؛ تشخیص حساب واقعی، دمو، مسابقه و Gold.",
   "permissions": ["storage"],
   "host_permissions": [
     "https://otc-trader-analysis.samibamry93.workers.dev/*"
@@ -10,6 +10,8 @@
   "content_scripts": [{
     "matches": [
       "https://*.pocketoption.com/*",
+      "https://quotex.com/*",
+      "https://*.quotex.com/*",
       "https://*.quotex.io/*",
       "https://*.trade.study/*",
       "https://trade.study/*"
