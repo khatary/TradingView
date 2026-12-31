@@ -57,3 +57,29 @@
 @media (max-width:420px) {
   #otc-trader-panel {width:230px; right:8px; top:72px;}
 }
+#otc-trader-panel .otc-settings {
+  padding: 9px 11px 10px;
+  border-top: 1px solid rgba(123,157,202,.16);
+  background: rgba(5,12,24,.35);
+}
+#otc-trader-panel .otc-settings-title {
+  color: #dceaff; font-size: 11px; font-weight: 700; margin-bottom: 7px;
+}
+#otc-trader-panel .otc-settings label {
+  display:block; color:#aebed3; font-size:10px; margin:6px 0 3px;
+}
+#otc-trader-panel .otc-settings input {
+  display:block; width:100%; height:30px; padding:4px 8px;
+  color:#f0f6ff; background:#0a1425; border:1px solid #31527d;
+  border-radius:7px; outline:none; font:12px system-ui,sans-serif;
+  direction:ltr; user-select:text;
+}
+#otc-trader-panel .otc-settings input:focus {border-color:#58a5ff;}
+#otc-trader-panel .otc-total {
+  margin-top:8px; color:#9db9df; font-size:10px;
+}
+#otc-trader-panel .otc-total b {color:#8df0bd; direction:ltr; unicode-bidi:embed;}
+#otc-trader-panel .otc-limit {
+  margin-top:5px; color:#6f9bc7; font-size:9px;
+}
+#otc-trader-panel .otc-limit.otc-invalid {color:#ff8d8d;}
