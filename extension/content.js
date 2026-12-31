@@ -136,11 +136,38 @@
   $("otc-tf").addEventListener("change",()=>{refresh();if(running)analyze();});
   function total(){const a=Number($("otc-amount").value),n=Number($("otc-count").value);$("otc-total").textContent=Number.isFinite(a)&&a>0&&Number.isInteger(n)&&n>=1&&n<=1000?fmt(a*n):"—";}
   $("otc-amount").addEventListener("input",total);$("otc-count").addEventListener("input",total);
-  $("otc-min").addEventListener("click",()=>{root.classList.toggle("otc-collapsed");$("otc-min").textContent=root.classList.contains("otc-collapsed")?"+":"—";});
+  const bubbleButton = $("otc-min");
+  let suppressBubbleClick = false;
+  bubbleButton.textContent = "💸";
+  bubbleButton.setAttribute("aria-label", "باز و بسته کردن پنل");
+  bubbleButton.addEventListener("click",e=>{
+    if(suppressBubbleClick){e.preventDefault();e.stopImmediatePropagation();suppressBubbleClick=false;return;}
+    root.classList.toggle("otc-collapsed");
+    bubbleButton.textContent=root.classList.contains("otc-collapsed")?"💸":"—";
+  });
   const head=$("otc-head");let drag=null;
-  head.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;const r=root.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top};try{head.setPointerCapture(e.pointerId);}catch(_){}});
-  head.addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;e.preventDefault();root.style.left=Math.max(0,Math.min(innerWidth-root.offsetWidth,drag.left+e.clientX-drag.x))+"px";root.style.top=Math.max(0,Math.min(innerHeight-40,drag.top+e.clientY-drag.y))+"px";root.style.right="auto";});
-  const stop=e=>{if(drag&&(!e||e.pointerId===drag.id))drag=null;};head.addEventListener("pointerup",stop);head.addEventListener("pointercancel",stop);head.addEventListener("lostpointercapture",stop);
+  head.addEventListener("pointerdown",e=>{
+    if(e.target.closest("button")&&!root.classList.contains("otc-collapsed"))return;
+    const r=root.getBoundingClientRect();
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top,moved:false};
+    try{head.setPointerCapture(e.pointerId);}catch(_){}
+  });
+  head.addEventListener("pointermove",e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;
+    e.preventDefault();
+    root.style.left=Math.max(0,Math.min(innerWidth-root.offsetWidth,drag.left+dx))+"px";
+    root.style.top=Math.max(0,Math.min(innerHeight-root.offsetHeight,drag.top+dy))+"px";
+    root.style.right="auto";
+  });
+  const stop=e=>{
+    if(drag&&(!e||e.pointerId===drag.id)){
+      if(drag.moved)suppressBubbleClick=true;
+      drag=null;
+    }
+  };
+  head.addEventListener("pointerup",stop);head.addEventListener("pointercancel",stop);head.addEventListener("lostpointercapture",stop);
   total();loadSymbols().catch(e=>{setStatus("خطای اتصال");$("otc-reason").textContent=e.message;});
   window.addEventListener("pagehide",()=>{clearInterval(timer);});
 })();
