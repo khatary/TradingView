@@ -15,13 +15,11 @@ const BROKERS = {
   "quotex": { broker: "quotex", prefix: "" }
 };
 
-const TIMEFRAMES = ["30s", "1m", "2m", "3m", "5m", "10m", "15m", "30m", "1h"];
+const TIMEFRAMES = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"];
 const TREND_TF = {
-  "30s": "2m",
   "1m": "5m",
-  "2m": "10m",
-  "3m": "15m",
-  "5m": "30m"
+  "5m": "30m",
+  "15m": "1h"
 };
 
 function apiError(message, status = 502) {
@@ -248,6 +246,49 @@ async function handleMarket(url, env) {
     const data = await otcGet("/v1/symbols", {}, env);
     const symbols = (data.symbols || []).filter(s => s.broker === config.broker);
     return json({ ok: true, platform, symbols, provider: "OTCFeed", mode: "read-only" });
+  }
+
+  if (url.pathname === "/market/payouts") {
+    const requestedMinimum = Number(url.searchParams.get("minPayout") || 85);
+    const minPayout = Number.isFinite(requestedMinimum)
+      ? Math.min(100, Math.max(0, requestedMinimum))
+      : 85;
+    const data = await otcGet("/v1/symbols", {}, env);
+    const now = Date.now() / 1000;
+    const symbols = (data.symbols || [])
+      .filter(s => {
+        const payout = s.payout;
+        const isOtc = s.market === "otc";
+        const isLive = s.status === "LIVE" || s.live === true;
+        const payoutFresh = Number.isFinite(Number(payout?.at)) &&
+          now - Number(payout.at) <= 180;
+        return s.broker === config.broker &&
+          isOtc &&
+          isLive &&
+          payout?.active === true &&
+          Number(payout.value) >= minPayout &&
+          payoutFresh;
+      })
+      .sort((a, b) => Number(b.payout.value) - Number(a.payout.value))
+      .slice(0, 50)
+      .map(s => ({
+        symbol: s.symbol,
+        name: s.name,
+        payout: s.payout.value,
+        payoutAt: s.payout.at,
+        status: s.status,
+        updated: s.updated
+      }));
+
+    return json({
+      ok: true,
+      platform,
+      minPayout,
+      count: symbols.length,
+      symbols,
+      provider: "OTCFeed",
+      note: "فقط نمادهای OTC با وضعیت LIVE، پرداخت فعال و زمان به‌روزرسانی پرداخت حداکثر ۳ دقیقه نمایش داده می‌شوند."
+    });
   }
 
   if (url.pathname === "/market/candles") {
