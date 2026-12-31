@@ -139,7 +139,7 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, {headers:cors});
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/health") {
-      return json({ok:true,service:"otc-trader-analysis",platforms:Object.keys(BROKERS),provider:"OTCFeed",keyConfigured:Boolean(env.OTCFEED_API_KEY),mode:"demo"});
+      return json({ok:true,service:"otc-trader-analysis",platforms:Object.keys(BROKERS),provider:"OTCFeed",keyConfigured:Boolean(env?.OTCFEED_API_KEY),mode:"demo"});
     }
     if (request.method === "GET" && ["/market/symbols","/market/candles"].includes(url.pathname)) {
       try { return await handleMarket(url, env); }
