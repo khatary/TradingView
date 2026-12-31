@@ -338,7 +338,7 @@ async function handleMarket(url, env) {
     const tf = url.searchParams.get("tf") || "1m";
     if (!symbol || !/^[A-Za-z0-9._-]{3,80}$/.test(symbol)) return apiError("Invalid symbol", 400);
     if (!TIMEFRAMES.includes(tf) || !TREND_TF[tf]) {
-      return apiError("برای تحلیل استراتژی، تایم‌فریم ورود باید بین ۳۰ ثانیه تا ۵ دقیقه باشد.", 400);
+      return apiError("تایم‌فریم تحلیل باید ۱، ۵ یا ۱۵ دقیقه باشد.", 400);
     }
     const valid = platform === "pocket-option" ? symbol.startsWith("po.") : !symbol.startsWith("po.");
     if (!valid) return apiError("Symbol does not belong to selected platform", 400);
@@ -347,7 +347,13 @@ async function handleMarket(url, env) {
       getClosedCandles(symbol, tf, config.broker, env, 120),
       getClosedCandles(symbol, TREND_TF[tf], config.broker, env, 120)
     ]);
-    const payout = entry.payout;
+    const selectedPayout = Number(url.searchParams.get("payout"));
+    const payoutAt = Number(url.searchParams.get("payoutAt"));
+    const payoutActive = url.searchParams.get("payoutActive") === "true";
+    const payoutFresh = Number.isFinite(payoutAt) && payoutAt > 0 &&
+      Date.now() / 1000 - payoutAt >= -30 &&
+      Date.now() / 1000 - payoutAt <= 180;
+    const payout = entry.payout ?? (payoutActive && payoutFresh ? selectedPayout : null);
     const analysis = analyzeStrategy(entry.candles, trend.candles, payout, {
       openTrade: url.searchParams.get("openTrade") === "true",
       dailyLossPct: Number(url.searchParams.get("dailyLossPct") || 0),
