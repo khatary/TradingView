@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "OTC Trader — Pocket Option & Quotex",
-  "version": "0.2.0",
-  "description": "پنل تنظیمات و پایش تحلیل دمو برای Pocket Option و Quotex.",
+  "name": "OTC Trader — Trade Study, Pocket Option & Quotex",
+  "version": "0.3.0",
+  "description": "پنل تنظیمات و پایش دمو برای Trade Study، Pocket Option و Quotex.",
   "permissions": ["storage"],
   "host_permissions": [
     "https://*/*"
