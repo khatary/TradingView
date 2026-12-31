@@ -1,91 +1,28 @@
-#otc-trader-panel {
-  position: fixed; z-index: 2147483647; top: 88px; right: 14px;
-  width: 254px; box-sizing: border-box; color: #eaf2ff;
-  background: linear-gradient(155deg, #101b31, #080d18 72%);
-  border: 1px solid #28518b; border-radius: 14px;
-  box-shadow: 0 12px 36px rgba(0,0,0,.48), 0 0 18px rgba(32,112,220,.18);
-  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
-  overflow: hidden; direction: rtl; user-select: none;
-}
-#otc-trader-panel * { box-sizing: border-box; }
-#otc-trader-panel #otc-head {
-  display:flex; align-items:center; gap:8px; padding:10px 11px;
-  background:rgba(30,63,112,.35); cursor:grab; direction:ltr;
-  touch-action:none; -webkit-user-select:none; user-select:none;
-  border-bottom:1px solid rgba(91,143,210,.2);
-}
-#otc-trader-panel .otc-brand {font-size:14px; letter-spacing:.5px; font-weight:700;}
-#otc-trader-panel .otc-brand b {color:#55a5ff;}
-#otc-trader-panel .otc-demo {
-  font-size:9px; color:#8df0bd; border:1px solid #287c58;
-  padding:2px 6px; border-radius:10px; margin-left:auto;
-}
-#otc-trader-panel button {
-  border:0; color:#dceaff; background:#1b2c48; border-radius:6px;
-  width:24px; height:22px; font-size:16px; cursor:pointer;
-}
-#otc-trader-panel .otc-platform {
-  text-align:center; color:#9db9df; font-size:10px; letter-spacing:1px;
-  padding:10px 8px 0;
-}
-#otc-trader-panel .otc-signal {
-  text-align:center; font-size:29px; font-weight:800; letter-spacing:1.5px;
-  padding:5px 8px 0; color:#ffd36c;
-}
-#otc-trader-panel .otc-reason {
-  min-height:38px; text-align:center; padding:4px 12px 10px;
-  color:#b8c9df; font-size:11px;
-}
-#otc-trader-panel .otc-line {
-  display:flex; justify-content:space-between; gap:8px; padding:7px 11px;
-  border-top:1px solid rgba(123,157,202,.12); color:#aebed3; font-size:11px;
-}
-#otc-trader-panel .otc-line b {color:#e3edfc; font-weight:600;}
-#otc-trader-panel .otc-line .otc-warn {color:#ffca70;}
-#otc-trader-panel footer {
-  text-align:center; padding:8px; color:#6f8bab; font-size:9px;
-  background:rgba(0,0,0,.18);
-}
-#otc-trader-panel.otc-collapsed {width:42px; height:42px; border-radius:50%;}
-#otc-trader-panel.otc-collapsed #otc-head {padding:9px; border:0;}
-#otc-trader-panel.otc-collapsed .otc-brand,
-#otc-trader-panel.otc-collapsed .otc-demo,
-#otc-trader-panel.otc-collapsed #otc-platform,
-#otc-trader-panel.otc-collapsed .otc-signal,
-#otc-trader-panel.otc-collapsed .otc-reason,
-#otc-trader-panel.otc-collapsed .otc-settings,
-#otc-trader-panel.otc-collapsed .otc-line,
-#otc-trader-panel.otc-collapsed footer {display:none;}
-@media (max-width:420px) {
-  #otc-trader-panel {width:230px; right:8px; top:72px;}
-}
-#otc-trader-panel .otc-settings {
-  padding: 9px 11px 10px;
-  border-top: 1px solid rgba(123,157,202,.16);
-  background: rgba(5,12,24,.35);
-}
-#otc-trader-panel .otc-settings-title {
-  color: #dceaff; font-size: 11px; font-weight: 700; margin-bottom: 7px;
-}
-#otc-trader-panel .otc-settings label {
-  display:block; color:#aebed3; font-size:10px; margin:6px 0 3px;
-}
-#otc-trader-panel .otc-settings input {
-  display:block; width:100%; height:30px; padding:4px 8px;
-  color:#f0f6ff; background:#0a1425; border:1px solid #31527d;
-  border-radius:7px; outline:none; font:12px system-ui,sans-serif;
-  direction:ltr; user-select:text;
-}
-#otc-trader-panel .otc-settings input:focus {border-color:#58a5ff;}
-#otc-trader-panel .otc-total {
-  margin-top:8px; color:#9db9df; font-size:10px;
-}
-#otc-trader-panel .otc-total b {color:#8df0bd; direction:ltr; unicode-bidi:embed;}
-#otc-trader-panel .otc-limit {
-  margin-top:5px; color:#6f9bc7; font-size:9px;
-}
-#otc-trader-panel .otc-limit.otc-invalid {color:#ff8d8d;}
-
-#otc-trader-panel #otc-head.otc-dragging {cursor:grabbing;}
-#otc-trader-panel {max-height:calc(100dvh - 12px); overflow-y:auto; overscroll-behavior:contain;}
-#otc-trader-panel #otc-head {position:sticky; top:0; z-index:2;}
+#otc-trader-panel{position:fixed;z-index:2147483647;top:70px;right:10px;width:270px;max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;color:#eaf2ff;background:linear-gradient(155deg,#101b31,#080d18 72%);border:1px solid #28518b;border-radius:14px;box-shadow:0 12px 36px #0008,0 0 18px #2070dc30;font:12px/1.45 system-ui,sans-serif;direction:rtl;user-select:none}
+#otc-trader-panel *{box-sizing:border-box}
+#otc-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:10px 11px;background:#1e3f70e8;cursor:grab;touch-action:none;direction:ltr;border-bottom:1px solid #5b8fd233}
+#otc-head b{font-size:14px;letter-spacing:.5px}#otc-head .otc-demo{margin-left:auto;color:#8df0bd;border:1px solid #287c58;padding:2px 6px;border-radius:10px;font-size:9px}
+#otc-trader-panel button{border:0;color:#dceaff;background:#1b2c48;border-radius:7px;min-height:28px;padding:5px 8px;font-size:11px;cursor:pointer}
+#otc-platform{text-align:center;color:#9db9df;font-size:10px;letter-spacing:1px;padding:9px}
+#otc-trader-panel label{display:block;color:#aebed3;font-size:10px;margin:6px 10px 3px}
+#otc-trader-panel select,#otc-trader-panel input{display:block;width:calc(100% - 20px);height:32px;margin:0 10px;padding:4px 8px;color:#f0f6ff;background:#0a1425;border:1px solid #31527d;border-radius:7px;font:12px system-ui,sans-serif}
+#otc-trader-panel select{direction:rtl}
+#otc-trader-panel .otc-tools{display:flex;gap:7px;align-items:center;margin:8px 10px}
+#otc-trader-panel .otc-tools select{width:48%;margin:0}#otc-trader-panel .otc-tools button{flex:1}
+#otc-chart-wrap{margin:8px 10px;background:#091426;border:1px solid #263d5b;border-radius:8px;overflow:hidden}
+#otc-chart{display:block;width:100%;height:125px}
+#otc-signal{text-align:center;font-size:28px;font-weight:800;letter-spacing:1px;padding:6px;color:#ffd36c}
+#otc-signal[data-signal="CALL"]{color:#38d996}#otc-signal[data-signal="PUT"]{color:#ff687d}
+#otc-reason{min-height:38px;padding:4px 11px 9px;text-align:center;color:#b8c9df;font-size:10px;overflow-wrap:anywhere}
+#otc-trader-panel .otc-line{display:flex;justify-content:space-between;gap:8px;padding:7px 11px;border-top:1px solid #7b9d2020;color:#aebed3;font-size:10px}
+#otc-trader-panel .otc-line b{color:#e3edfc;font-weight:600}
+#otc-trader-panel .otc-main{display:block;width:calc(100% - 20px);margin:9px 10px;background:#1764a7;color:white;font-weight:700;min-height:34px}
+#otc-trader-panel .otc-settings{padding:9px 0 10px;border-top:1px solid #7b9d2029;background:#050c1859}
+#otc-trader-panel .otc-settings>b{display:block;margin:0 10px 6px}
+#otc-trader-panel .otc-disabled{background:#39465a;color:#aab6c6}
+#otc-trader-panel small{display:block;padding:2px 11px 8px;color:#ffca70;font-size:9px}
+#otc-trader-panel footer{text-align:center;padding:8px;color:#6f8bab;font-size:9px;background:#0003}
+#otc-trader-panel.otc-collapsed{width:44px;height:44px;border-radius:50%;overflow:hidden}
+#otc-trader-panel.otc-collapsed #otc-head{padding:9px;border:0}
+#otc-trader-panel.otc-collapsed #otc-head b,#otc-trader-panel.otc-collapsed .otc-demo,#otc-trader-panel.otc-collapsed #otc-platform,#otc-trader-panel.otc-collapsed>label,#otc-trader-panel.otc-collapsed select,#otc-trader-panel.otc-collapsed .otc-tools,#otc-trader-panel.otc-collapsed #otc-chart-wrap,#otc-trader-panel.otc-collapsed #otc-signal,#otc-trader-panel.otc-collapsed #otc-reason,#otc-trader-panel.otc-collapsed .otc-line,#otc-trader-panel.otc-collapsed .otc-main,#otc-trader-panel.otc-collapsed .otc-settings,#otc-trader-panel.otc-collapsed footer{display:none}
+@media(max-width:420px){#otc-trader-panel{width:245px;right:7px;top:62px}}
