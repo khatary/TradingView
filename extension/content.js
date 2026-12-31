@@ -1,14 +1,16 @@
 (() => {
   "use strict";
   const host = location.hostname.toLowerCase();
-  const platform = host.includes("pocketoption") ? "pocket-option" : host.includes("quotex") ? "quotex" : (host === "trade.study" || host.endsWith(".trade.study")) ? "trade-study" : null;
+  const platform = host.includes("pocketoption") ? "pocket-option" : host.includes("quotex.com") || host.includes("quotex.io") ? "quotex" : (host === "trade.study" || host.endsWith(".trade.study")) ? "trade-study" : null;
+  const path = location.pathname.toLowerCase();
+  const accountType = platform === "trade-study" ? (path.includes("/g-trading") ? "گلد • واقعی" : path.includes("/quick-high-low/") ? "USD • واقعی" : "حساب Trade Study") : platform === "quotex" ? (path.includes("/demo-trade") ? "دمو" : path.includes("/tournament-trade/") ? "مسابقه‌ای" : path === "/fa/trade" || path === "/trade" ? "واقعی" : "حساب Quotex") : "حساب نامشخص";
   if (!platform || window.__OTC_TRADER_PANEL__) return;
   window.__OTC_TRADER_PANEL__ = true;
   const API = "https://otc-trader-analysis.samibamry93.workers.dev";
   const root = document.createElement("section");
   root.id = "otc-trader-panel";
   root.innerHTML = `
-    <header id="otc-head"><b>OTC TRADER</b><span class="otc-demo">DEMO</span><button id="otc-min">—</button></header>
+    <header id="otc-head"><b>OTC TRADER</b><span class="otc-demo" id="otc-account"></span><button id="otc-min">—</button></header>
     <div class="otc-platform" id="otc-platform"></div>
     <label>انتخاب نماد</label><select id="otc-symbol"><option value="">در حال دریافت نمادها…</option></select>
     <div class="otc-tools"><select id="otc-tf"><option value="1m">۱ دقیقه</option><option value="5m">۵ دقیقه</option><option value="15m">۱۵ دقیقه</option></select><button id="otc-refresh">به‌روزرسانی</button></div>
@@ -30,6 +32,7 @@
   (document.documentElement || document).appendChild(root);
   const $ = id => root.querySelector("#"+id);
   $("otc-platform").textContent = platform.toUpperCase();
+  $("otc-account").textContent = accountType;
   $("otc-platform-status").textContent = platform;
   let symbols = [], running = false, busy = false, timer = null;
   const fmt = n => Number(n).toLocaleString(undefined,{maximumFractionDigits:6});
@@ -58,7 +61,8 @@
     if(platform==="trade-study"){
       $("otc-symbol").innerHTML='<option value="">نمادهای Trade Study هنوز از منبع داده پشتیبانی نمی‌شوند</option>';
       setStatus("منبع داده Trade Study تأیید نشده");
-      $("otc-reason").textContent="برای تحلیل درست، باید فید کندل مجاز Trade Study یا اتصال مستقیم داده چارت آن در دسترس باشد. داده پلتفرم دیگر جایگزین نمی‌شود.";
+      const marketLabel = path.includes("/g-trading") ? "Gold" : "USD";
+      $("otc-reason").textContent="محیط شناسایی‌شده: "+marketLabel+" • "+accountType+". اتصال مستقیم و مجاز قیمت/کندل Trade Study هنوز در دسترس نیست؛ داده Quotex یا OTCFeed جایگزین قیمت بروکر نمی‌شود. تحلیل و ثبت سفارش در این صفحه تا زمان تأیید منبع رسمی غیرفعال می‌ماند.";
       return;
     }
     setStatus("دریافت فهرست نمادها…");
