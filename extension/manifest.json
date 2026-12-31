@@ -1,14 +1,19 @@
 {
   "manifest_version": 3,
-  "name": "OTC Trader — Trade Study, Pocket Option & Quotex",
-  "version": "0.3.1",
-  "description": "پنل تنظیمات و پایش دمو برای Trade Study، Pocket Option و Quotex.",
+  "name": "OTC Trader — Floating Analysis Panel",
+  "version": "0.4.0",
+  "description": "انتخاب نماد، نمودار کندل و تحلیل خودکار دمو.",
   "permissions": ["storage"],
   "host_permissions": [
-    "https://*/*"
+    "https://otc-trader-analysis.samibamry93.workers.dev/*"
   ],
   "content_scripts": [{
-    "matches": ["https://*/*"],
+    "matches": [
+      "https://*.pocketoption.com/*",
+      "https://*.quotex.io/*",
+      "https://*.trade.study/*",
+      "https://trade.study/*"
+    ],
     "js": ["content.js"],
     "css": ["panel.css"],
     "run_at": "document_idle"
