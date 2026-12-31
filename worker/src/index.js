@@ -368,7 +368,7 @@ export default {
         execution: "disabled"
       });
     }
-    if (request.method === "GET" && ["/market/symbols", "/market/candles", "/market/analyze"].includes(url.pathname)) {
+    if (request.method === "GET" && ["/market/symbols", "/market/payouts", "/market/candles", "/market/analyze"].includes(url.pathname)) {
       try {
         return await handleMarket(url, env);
       } catch (error) {
