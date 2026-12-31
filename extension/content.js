@@ -56,7 +56,7 @@
   }
   window.addEventListener("popstate", syncAccountRoute);
   setInterval(syncAccountRoute, 1000);
-  let symbols = [], running = false, busy = false, timer = null;
+  let symbols = [], busy = false;
   const fmt = n => Number(n).toLocaleString(undefined,{maximumFractionDigits:6});
   function setStatus(s){ $("otc-data-status").textContent=s; }
   async function api(path){
@@ -94,7 +94,7 @@
     if(!symbols.length){$("otc-symbol").innerHTML='<option value="">نمادی در فید موجود نیست</option>';setStatus("فهرست خالی است");return;}
     symbols.forEach(s=>{const o=document.createElement("option");o.value=s.symbol;o.textContent=(s.name||s.symbol)+(s.market==="otc"?" · OTC":"");$("otc-symbol").appendChild(o);});
     setStatus(symbols.length+" نماد دریافت شد");
-    await refresh();
+    setStatus("فهرست نمادها آماده است؛ برای صرفه‌جویی در سهمیه، دریافت نمودار دستی است.");
   }
   async function refresh(){
     const symbol=$("otc-symbol").value;if(!symbol)return;
@@ -116,24 +116,40 @@
     if(platform==="trade-study")return;
     busy=true;
     try{
-      const data=await api("/market/analyze?platform="+platform+"&symbol="+encodeURIComponent(symbol)+"&tf="+$("otc-tf").value);
+      const selected=symbols.find(s=>s.symbol===symbol);
+      const payout=selected?.payout||{};
+      const params=new URLSearchParams({
+        platform,
+        symbol,
+        tf:$("otc-tf").value,
+        payout:String(payout.value??""),
+        payoutAt:String(payout.at??""),
+        payoutActive:String(payout.active===true)
+      });
+      const data=await api("/market/analyze?"+params.toString());
       const a=data.analysis||{};
       $("otc-signal").textContent=a.signal||"WAIT";
       $("otc-signal").dataset.signal=a.signal||"WAIT";
       $("otc-reason").textContent=a.reason||"تحلیل دریافت نشد";
       setStatus("تحلیل به‌روز شد • "+new Date().toLocaleTimeString());
-      if(data.entryCandles) draw((await api("/market/candles?platform="+platform+"&symbol="+encodeURIComponent(symbol)+"&tf="+$("otc-tf").value+"&limit=120")).candles||[]);
+      if(data.payout===null || data.payout===undefined) {
+        $( "otc-reason" ).textContent += " | درصد پرداخت از فید نماد قابل تأیید نبود.";
+      }
     }catch(e){$("otc-signal").textContent="WAIT";$("otc-reason").textContent="تحلیل انجام نشد: "+e.message;setStatus("قطع/خطای منبع داده");}
     finally{busy=false;}
   }
-  $("otc-analysis").addEventListener("click",()=>{
-    running=!running;
-    $("otc-analysis").textContent=running?"خاموش‌کردن تحلیل خودکار":"روشن‌کردن تحلیل خودکار";
-    if(running){analyze();timer=setInterval(analyze,15000);}else{clearInterval(timer);timer=null;}
-  });
+  $("otc-analysis").textContent="تحلیل یک‌باره (صرفه‌جویی در سهمیه)";
+  $("otc-analysis").addEventListener("click",analyze);
   $("otc-refresh").addEventListener("click",refresh);
-  $("otc-symbol").addEventListener("change",()=>{refresh();if(running)analyze();});
-  $("otc-tf").addEventListener("change",()=>{refresh();if(running)analyze();});
+  $("otc-symbol").addEventListener("change",()=>{
+    $("otc-signal").textContent="WAIT";
+    $("otc-reason").textContent="نماد عوض شد؛ برای دریافت نمودار، «به‌روزرسانی» و برای تحلیل، «تحلیل یک‌باره» را بزنید.";
+    draw([]);
+  });
+  $("otc-tf").addEventListener("change",()=>{
+    $("otc-signal").textContent="WAIT";
+    $("otc-reason").textContent="تایم‌فریم عوض شد؛ تحلیل را دستی اجرا کنید.";
+  });
   function total(){const a=Number($("otc-amount").value),n=Number($("otc-count").value);$("otc-total").textContent=Number.isFinite(a)&&a>0&&Number.isInteger(n)&&n>=1&&n<=1000?fmt(a*n):"—";}
   $("otc-amount").addEventListener("input",total);$("otc-count").addEventListener("input",total);
   const bubbleButton = $("otc-min");
@@ -169,5 +185,5 @@
   };
   head.addEventListener("pointerup",stop);head.addEventListener("pointercancel",stop);head.addEventListener("lostpointercapture",stop);
   total();loadSymbols().catch(e=>{setStatus("خطای اتصال");$("otc-reason").textContent=e.message;});
-  window.addEventListener("pagehide",()=>{clearInterval(timer);});
+  window.addEventListener("pagehide",()=>{});
 })();
