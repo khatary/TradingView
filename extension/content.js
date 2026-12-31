@@ -21,8 +21,17 @@
     <div class="otc-reason" id="otc-reason">در انتظار دادهٔ معتبر کندل (OHLC)</div>
     <div class="otc-line"><span>وضعیت صفحه</span><b id="otc-scan">در حال بررسی…</b></div>
     <div class="otc-line"><span>دادهٔ قیمت</span><b class="otc-warn">متصل نیست</b></div>
-    <div class="otc-line"><span>اجرای معامله</span><b>غیرفعال</b></div>
-    <footer>تحلیل دمو • بدون سفارش‌گذاری</footer>
+    <section class="otc-settings" aria-label="تنظیمات معاملات آزمایشی">
+      <div class="otc-settings-title">تنظیمات معاملات دمو</div>
+      <label for="otc-amount">مبلغ هر معامله</label>
+      <input id="otc-amount" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" value="1">
+      <label for="otc-count">تعداد معاملات</label>
+      <input id="otc-count" type="number" min="1" max="1000" step="1" inputmode="numeric" value="1">
+      <div class="otc-total">مجموع مبلغ برنامه‌ریزی‌شده: <b id="otc-total">1.00</b></div>
+      <div class="otc-limit" id="otc-config-status">حداکثر تعداد: ۱۰۰۰ معامله؛ فقط تنظیم دمو</div>
+    </section>
+    <div class="otc-line"><span>اجرای سفارش</span><b>غیرفعال</b></div>
+    <footer>تنظیمات دمو • بدون سفارش‌گذاری خودکار</footer>
   `;
   document.documentElement.appendChild(root);
 
@@ -30,6 +39,51 @@
   const scanNode = root.querySelector("#otc-scan");
   const reasonNode = root.querySelector("#otc-reason");
   platformNode.textContent = platform;
+
+  // Demo-only sizing preferences. These values are stored locally and never
+  // sent to either broker or used to place orders.
+  const amountInput = root.querySelector("#otc-amount");
+  const countInput = root.querySelector("#otc-count");
+  const totalNode = root.querySelector("#otc-total");
+  const configStatus = root.querySelector("#otc-config-status");
+  const storage = globalThis.chrome?.storage?.local;
+
+  const readConfig = () => {
+    const amount = Number(amountInput.value);
+    const count = Number(countInput.value);
+    const validAmount = Number.isFinite(amount) && amount >= 0.01 && amount <= 1000000;
+    const validCount = Number.isInteger(count) && count >= 1 && count <= 1000;
+    if (!validAmount || !validCount) {
+      totalNode.textContent = "—";
+      configStatus.textContent = "مبلغ باید بین ۰٫۰۱ تا ۱٬۰۰۰٬۰۰۰ و تعداد بین ۱ تا ۱۰۰۰ باشد.";
+      configStatus.classList.add("otc-invalid");
+      return null;
+    }
+    totalNode.textContent = (amount * count).toFixed(2);
+    configStatus.textContent = "تنظیمات دمو معتبر است؛ هیچ سفارشی ارسال نمی‌شود.";
+    configStatus.classList.remove("otc-invalid");
+    return { amountPerTrade: amount, tradeCount: count };
+  };
+
+  const saveConfig = () => {
+    const config = readConfig();
+    if (config && storage) storage.set({ otcDemoConfig: config });
+  };
+
+  if (storage) {
+    storage.get("otcDemoConfig", result => {
+      const saved = result?.otcDemoConfig;
+      if (saved) {
+        if (Number.isFinite(Number(saved.amountPerTrade))) amountInput.value = String(saved.amountPerTrade);
+        if (Number.isInteger(Number(saved.tradeCount))) countInput.value = String(saved.tradeCount);
+      }
+      readConfig();
+    });
+  } else {
+    readConfig();
+  }
+  amountInput.addEventListener("change", saveConfig);
+  countInput.addEventListener("change", saveConfig);
 
   // Inspect only visible page text for a lightweight page-health indicator.
   // Never read cookies, local/session storage, auth tokens, or chart internals.
