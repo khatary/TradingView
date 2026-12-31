@@ -291,6 +291,31 @@ async function handleMarket(url, env) {
     });
   }
 
+  if (url.pathname === "/market/live") {
+    const symbol = url.searchParams.get("symbol");
+    const tf = url.searchParams.get("tf") || "1m";
+    if (!symbol || !/^[A-Za-z0-9._-]{3,80}$/.test(symbol)) return apiError("Invalid symbol", 400);
+    const valid = platform === "pocket-option" ? symbol.startsWith("po.") : !symbol.startsWith("po.");
+    if (!valid) return apiError("Symbol does not belong to selected platform", 400);
+    if (!TIMEFRAMES.includes(tf)) return apiError("Unsupported timeframe", 400);
+    const data = await otcGet("/v1/candles", { symbol, tf, limit: 3, broker: config.broker }, env);
+    const candles = Array.isArray(data.candles) ? data.candles : [];
+    const currentCandle = [...candles].reverse().find(c => c.complete === false) || null;
+    const latest = candles[candles.length - 1] || null;
+    return json({
+      ok: true, platform, symbol, timeframe: tf, provider: "OTCFeed",
+      dataStatus: currentCandle ? "forming-candle" : latest ? "latest-candle-only" : "no-data",
+      currentCandle,
+      latestPrice: latest ? Number(latest.close) : null,
+      latestCandleTime: latest ? Number(latest.time) : null,
+      candles,
+      payout: data.payout || null,
+      execution: "disabled",
+      mode: "demo",
+      note: "قیمت و کندل از فید مستقل OTCFeed دریافت می‌شود؛ پیش از استفاده معاملاتی با نمودار بروکر تطبیق دهید."
+    });
+  }
+
   if (url.pathname === "/market/candles") {
     const symbol = url.searchParams.get("symbol");
     const tf = url.searchParams.get("tf") || "1m";
@@ -368,7 +393,7 @@ export default {
         execution: "disabled"
       });
     }
-    if (request.method === "GET" && ["/market/symbols", "/market/payouts", "/market/candles", "/market/analyze"].includes(url.pathname)) {
+    if (request.method === "GET" && ["/market/symbols", "/market/payouts", "/market/live", "/market/candles", "/market/analyze"].includes(url.pathname)) {
       try {
         return await handleMarket(url, env);
       } catch (error) {
