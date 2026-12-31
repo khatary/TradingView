@@ -1,0 +1,59 @@
+#otc-trader-panel {
+  position: fixed; z-index: 2147483647; top: 88px; right: 14px;
+  width: 254px; box-sizing: border-box; color: #eaf2ff;
+  background: linear-gradient(155deg, #101b31, #080d18 72%);
+  border: 1px solid #28518b; border-radius: 14px;
+  box-shadow: 0 12px 36px rgba(0,0,0,.48), 0 0 18px rgba(32,112,220,.18);
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  overflow: hidden; direction: rtl; user-select: none;
+}
+#otc-trader-panel * { box-sizing: border-box; }
+#otc-trader-panel #otc-head {
+  display:flex; align-items:center; gap:8px; padding:10px 11px;
+  background:rgba(30,63,112,.35); cursor:move; direction:ltr;
+  border-bottom:1px solid rgba(91,143,210,.2);
+}
+#otc-trader-panel .otc-brand {font-size:14px; letter-spacing:.5px; font-weight:700;}
+#otc-trader-panel .otc-brand b {color:#55a5ff;}
+#otc-trader-panel .otc-demo {
+  font-size:9px; color:#8df0bd; border:1px solid #287c58;
+  padding:2px 6px; border-radius:10px; margin-left:auto;
+}
+#otc-trader-panel button {
+  border:0; color:#dceaff; background:#1b2c48; border-radius:6px;
+  width:24px; height:22px; font-size:16px; cursor:pointer;
+}
+#otc-trader-panel .otc-platform {
+  text-align:center; color:#9db9df; font-size:10px; letter-spacing:1px;
+  padding:10px 8px 0;
+}
+#otc-trader-panel .otc-signal {
+  text-align:center; font-size:29px; font-weight:800; letter-spacing:1.5px;
+  padding:5px 8px 0; color:#ffd36c;
+}
+#otc-trader-panel .otc-reason {
+  min-height:38px; text-align:center; padding:4px 12px 10px;
+  color:#b8c9df; font-size:11px;
+}
+#otc-trader-panel .otc-line {
+  display:flex; justify-content:space-between; gap:8px; padding:7px 11px;
+  border-top:1px solid rgba(123,157,202,.12); color:#aebed3; font-size:11px;
+}
+#otc-trader-panel .otc-line b {color:#e3edfc; font-weight:600;}
+#otc-trader-panel .otc-line .otc-warn {color:#ffca70;}
+#otc-trader-panel footer {
+  text-align:center; padding:8px; color:#6f8bab; font-size:9px;
+  background:rgba(0,0,0,.18);
+}
+#otc-trader-panel.otc-collapsed {width:42px; height:42px; border-radius:50%;}
+#otc-trader-panel.otc-collapsed #otc-head {padding:9px; border:0;}
+#otc-trader-panel.otc-collapsed .otc-brand,
+#otc-trader-panel.otc-collapsed .otc-demo,
+#otc-trader-panel.otc-collapsed #otc-platform,
+#otc-trader-panel.otc-collapsed .otc-signal,
+#otc-trader-panel.otc-collapsed .otc-reason,
+#otc-trader-panel.otc-collapsed .otc-line,
+#otc-trader-panel.otc-collapsed footer {display:none;}
+@media (max-width:420px) {
+  #otc-trader-panel {width:230px; right:8px; top:72px;}
+}
