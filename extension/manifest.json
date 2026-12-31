@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "OTC Trader — Pocket Option & Quotex",
+  "version": "0.1.0",
+  "description": "پنل شناور تحلیل دمو برای Pocket Option و Quotex؛ بدون اجرای خودکار معامله.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://pocketoption.com/*",
+    "https://*.pocketoption.com/*",
+    "https://quotex.com/*",
+    "https://*.quotex.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://pocketoption.com/*",
+        "https://*.pocketoption.com/*",
+        "https://quotex.com/*",
+        "https://*.quotex.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "panel.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
