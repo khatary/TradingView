@@ -1,139 +1,117 @@
 (() => {
   "use strict";
   const host = location.hostname.toLowerCase();
-  const isPocket = host.includes("pocketoption");
-  const isQuotex = host.includes("quotex");
-  const isTradeStudy = host === "trade.study" || host.endsWith(".trade.study");
-  if (!isPocket && !isQuotex && !isTradeStudy) return;
-  if (window.__OTC_TRADER_PANEL__) return;
+  const platform = host.includes("pocketoption") ? "pocket-option" : host.includes("quotex") ? "quotex" : (host === "trade.study" || host.endsWith(".trade.study")) ? "trade-study" : null;
+  if (!platform || window.__OTC_TRADER_PANEL__) return;
   window.__OTC_TRADER_PANEL__ = true;
-
-  const defaults = {
-    amountPerTrade: 1, tradeCount: 1, minPayout: 85,
-    timeframe: "1m", dailyLossLimitPct: 5, maxConsecutiveLosses: 3
-  };
+  const API = "https://otc-trader-analysis.samibamry93.workers.dev";
   const root = document.createElement("section");
   root.id = "otc-trader-panel";
-  root.setAttribute("aria-label", "OTC Trader demo panel");
   root.innerHTML = `
-    <header id="otc-head">
-      <span class="otc-brand">OTC <b>TRADER</b></span>
-      <span class="otc-demo">DEMO</span>
-      <button id="otc-min" type="button" aria-label="Minimize">—</button>
-    </header>
+    <header id="otc-head"><b>OTC TRADER</b><span class="otc-demo">DEMO</span><button id="otc-min">—</button></header>
     <div class="otc-platform" id="otc-platform"></div>
+    <label>انتخاب نماد</label><select id="otc-symbol"><option value="">در حال دریافت نمادها…</option></select>
+    <div class="otc-tools"><select id="otc-tf"><option value="1m">۱ دقیقه</option><option value="5m">۵ دقیقه</option><option value="15m">۱۵ دقیقه</option></select><button id="otc-refresh">به‌روزرسانی</button></div>
+    <div id="otc-chart-wrap"><canvas id="otc-chart" width="500" height="210"></canvas></div>
     <div class="otc-signal" id="otc-signal">WAIT</div>
-    <div class="otc-reason" id="otc-reason">پنل آماده است؛ اتصال داده و تحلیل هنوز تأیید نشده.</div>
-    <div class="otc-line"><span>وضعیت صفحه</span><b id="otc-scan">در حال بررسی…</b></div>
-    <section class="otc-settings">
-      <div class="otc-settings-title">تنظیمات معاملات دمو</div>
-      <label for="otc-amount">مبلغ هر معامله</label>
-      <input id="otc-amount" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal">
-      <label for="otc-count">تعداد معاملات (حداکثر ۱۰۰۰)</label>
-      <input id="otc-count" type="number" min="1" max="1000" step="1" inputmode="numeric">
-      <div class="otc-total">مجموع مبلغ برنامه‌ریزی‌شده: <b id="otc-total">—</b></div>
-      <label for="otc-payout">حداقل درصد پرداخت</label>
-      <input id="otc-payout" type="number" min="85" max="100" step="1">
-      <label for="otc-tf">تایم‌فریم تحلیل</label>
-      <select id="otc-tf">
-        <option value="1m">۱ دقیقه</option><option value="5m">۵ دقیقه</option>
-        <option value="15m">۱۵ دقیقه</option><option value="30m">۳۰ دقیقه</option>
-      </select>
-      <label for="otc-loss">حد توقف زیان روزانه (%)</label>
-      <input id="otc-loss" type="number" min="1" max="5" step="0.5">
-      <label for="otc-streak">حداکثر باخت متوالی</label>
-      <input id="otc-streak" type="number" min="1" max="3" step="1">
-      <div class="otc-limit" id="otc-config-status">در حال بارگذاری تنظیمات…</div>
-    </section>
-    <div class="otc-line"><span>وضعیت سفارش‌گذاری</span><b>خاموش — فقط دمو</b></div>
-    <footer>بدون ارسال سفارش به کارگزار • سیگنال تضمین سود نیست</footer>
-  `;
-
+    <div id="otc-reason">برای شروع، نماد را انتخاب کنید.</div>
+    <div class="otc-line"><span>اتصال داده</span><b id="otc-data-status">در انتظار</b></div>
+    <button id="otc-analysis" class="otc-main">روشن‌کردن تحلیل خودکار</button>
+    <div class="otc-settings">
+      <b>تنظیمات دمو</b>
+      <label>مبلغ هر معامله</label><input id="otc-amount" type="number" min="0.01" step="0.01" value="1">
+      <label>تعداد معاملات (۱ تا ۱۰۰۰)</label><input id="otc-count" type="number" min="1" max="1000" step="1" value="1">
+      <div class="otc-line"><span>مجموع مبلغ</span><b id="otc-total">1</b></div>
+      <button id="otc-trade" class="otc-main otc-disabled" disabled>معامله خودکار: غیرفعال</button>
+      <small>ثبت سفارش هنوز به API رسمی/مجاز پلتفرم متصل و آزمایش نشده است؛ این کلید عمداً غیرفعال است.</small>
+    </div>
+    <div class="otc-line"><span>پلتفرم</span><b id="otc-platform-status"></b></div>
+    <footer>سیگنال تحلیلی تضمین سود نیست. ابتدا فقط دمو.</footer>`;
   (document.documentElement || document).appendChild(root);
-  const $ = id => root.querySelector("#" + id);
-  $("otc-platform").textContent = isTradeStudy ? "TRADE STUDY" : (isPocket ? "POCKET OPTION" : "QUOTEX");
-  const storage = globalThis.chrome?.storage?.local;
-  const fields = {
-    amountPerTrade: "otc-amount", tradeCount: "otc-count",
-    minPayout: "otc-payout", timeframe: "otc-tf",
-    dailyLossLimitPct: "otc-loss", maxConsecutiveLosses: "otc-streak"
-  };
-  const status = $("otc-config-status");
-  function collect() {
-    const cfg = {};
-    for (const [key, id] of Object.entries(fields)) {
-      const el = $(id);
-      cfg[key] = key === "timeframe" ? el.value : Number(el.value);
+  const $ = id => root.querySelector("#"+id);
+  $("otc-platform").textContent = platform.toUpperCase();
+  $("otc-platform-status").textContent = platform;
+  let symbols = [], running = false, busy = false, timer = null;
+  const fmt = n => Number(n).toLocaleString(undefined,{maximumFractionDigits:6});
+  function setStatus(s){ $("otc-data-status").textContent=s; }
+  async function api(path){
+    const r=await fetch(API+path,{cache:"no-store"});
+    const j=await r.json();
+    if(!r.ok || j.ok===false) throw new Error(j.error || "خطای دریافت داده");
+    return j;
+  }
+  function draw(candles){
+    const c=$("otc-chart"), ctx=c.getContext("2d"), w=c.width,h=c.height;
+    ctx.clearRect(0,0,w,h); ctx.fillStyle="#091426";ctx.fillRect(0,0,w,h);
+    if(!candles?.length){ctx.fillStyle="#9bb2d0";ctx.fillText("داده نمودار موجود نیست",15,28);return;}
+    const sample=candles.slice(-55), lo=Math.min(...sample.map(x=>x.low)), hi=Math.max(...sample.map(x=>x.high)), span=hi-lo||1;
+    ctx.strokeStyle="#263d5b";ctx.lineWidth=1;
+    for(let i=1;i<4;i++){let y=i*h/4;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+    const step=w/sample.length, body=Math.max(2,step*.56);
+    sample.forEach((v,i)=>{const x=i*step+step/2, y1=h-(v.high-lo)/span*h+5, y2=h-(v.low-lo)/span*h+5, yo=h-(v.open-lo)/span*h+5, yc=h-(v.close-lo)/span*h+5;
+      ctx.strokeStyle=v.close>=v.open?"#38d996":"#ff687d";ctx.fillStyle=ctx.strokeStyle;
+      ctx.beginPath();ctx.moveTo(x,y1);ctx.lineTo(x,y2);ctx.stroke();
+      ctx.fillRect(x-body/2,Math.min(yo,yc),body,Math.max(1,Math.abs(yc-yo)));
+    });
+  }
+  async function loadSymbols(){
+    if(platform==="trade-study"){
+      $("otc-symbol").innerHTML='<option value="">نمادهای Trade Study هنوز از منبع داده پشتیبانی نمی‌شوند</option>';
+      setStatus("منبع داده Trade Study تأیید نشده");
+      $("otc-reason").textContent="برای تحلیل درست، باید فید کندل مجاز Trade Study یا اتصال مستقیم داده چارت آن در دسترس باشد. داده پلتفرم دیگر جایگزین نمی‌شود.";
+      return;
     }
-    const valid = Number.isFinite(cfg.amountPerTrade) && cfg.amountPerTrade >= .01 &&
-      cfg.amountPerTrade <= 1000000 &&
-      Number.isInteger(cfg.tradeCount) && cfg.tradeCount >= 1 && cfg.tradeCount <= 1000 &&
-      Number.isInteger(cfg.minPayout) && cfg.minPayout >= 85 && cfg.minPayout <= 100 &&
-      ["1m","5m","15m","30m"].includes(cfg.timeframe) &&
-      cfg.dailyLossLimitPct >= 1 && cfg.dailyLossLimitPct <= 5 &&
-      Number.isInteger(cfg.maxConsecutiveLosses) && cfg.maxConsecutiveLosses >= 1 &&
-      cfg.maxConsecutiveLosses <= 3;
-    $("otc-total").textContent = valid ? (cfg.amountPerTrade * cfg.tradeCount).toFixed(2) : "—";
-    status.textContent = valid
-      ? "تنظیمات معتبر و ذخیره‌شده؛ فعلاً فقط برای پایش دمو."
-      : "مقادیر نامعتبر است؛ تعداد ۱ تا ۱۰۰۰ و پرداخت حداقل ۸۵٪ باشد.";
-    status.classList.toggle("otc-invalid", !valid);
-    return valid ? cfg : null;
+    setStatus("دریافت فهرست نمادها…");
+    const data=await api("/market/symbols?platform="+encodeURIComponent(platform));
+    symbols=(data.symbols||[]).filter(s=>s.symbol);
+    $("otc-symbol").innerHTML="";
+    if(!symbols.length){$("otc-symbol").innerHTML='<option value="">نمادی در فید موجود نیست</option>';setStatus("فهرست خالی است");return;}
+    symbols.forEach(s=>{const o=document.createElement("option");o.value=s.symbol;o.textContent=(s.name||s.symbol)+(s.market==="otc"?" · OTC":"");$("otc-symbol").appendChild(o);});
+    setStatus(symbols.length+" نماد دریافت شد");
+    await refresh();
   }
-  function save() {
-    const cfg = collect();
-    if (cfg && storage) storage.set({ otcDemoConfig: cfg });
+  async function refresh(){
+    const symbol=$("otc-symbol").value;if(!symbol)return;
+    if(platform==="trade-study")return;
+    setStatus("دریافت کندل…");
+    try{
+      const tf=$("otc-tf").value;
+      const data=await api("/market/candles?platform="+platform+"&symbol="+encodeURIComponent(symbol)+"&tf="+tf+"&limit=120");
+      draw(data.candles||[]);
+      setStatus((data.candles||[]).length+" کندل بسته‌شده");
+      $("otc-reason").textContent="آخرین قیمت: "+(data.candles?.length?fmt(data.candles[data.candles.length-1].close):"ناموجود")+" | پرداخت: "+(data.payout?.value??"نامشخص");
+    }catch(e){setStatus("خطای داده");$("otc-reason").textContent=e.message;draw([]);}
   }
-  function load(saved) {
-    const cfg = { ...defaults, ...(saved || {}) };
-    for (const [key, id] of Object.entries(fields)) $(id).value = String(cfg[key]);
-    collect();
+  async function analyze(){
+    const symbol=$("otc-symbol").value;if(!symbol||busy)return;
+    if(platform==="trade-study")return;
+    busy=true;
+    try{
+      const data=await api("/market/analyze?platform="+platform+"&symbol="+encodeURIComponent(symbol)+"&tf="+$("otc-tf").value);
+      const a=data.analysis||{};
+      $("otc-signal").textContent=a.signal||"WAIT";
+      $("otc-signal").dataset.signal=a.signal||"WAIT";
+      $("otc-reason").textContent=a.reason||"تحلیل دریافت نشد";
+      setStatus("تحلیل به‌روز شد • "+new Date().toLocaleTimeString());
+      if(data.entryCandles) draw((await api("/market/candles?platform="+platform+"&symbol="+encodeURIComponent(symbol)+"&tf="+$("otc-tf").value+"&limit=120")).candles||[]);
+    }catch(e){$("otc-signal").textContent="WAIT";$("otc-reason").textContent="تحلیل انجام نشد: "+e.message;setStatus("قطع/خطای منبع داده");}
+    finally{busy=false;}
   }
-  if (storage) storage.get("otcDemoConfig", result => load(result?.otcDemoConfig));
-  else load(null);
-  for (const id of Object.values(fields)) $(id).addEventListener("change", save);
-
-  const text = () => (document.body?.innerText || "").slice(0, 10000);
-  const updatePageStatus = () => {
-    $("otc-scan").textContent = text().length > 80 ? "صفحه معاملاتی شناسایی شد" : "محتوای صفحه کم است";
-  };
-  updatePageStatus();
-  let timer;
-  const observer = new MutationObserver(() => {
-    clearTimeout(timer); timer = setTimeout(updatePageStatus, 700);
+  $("otc-analysis").addEventListener("click",()=>{
+    running=!running;
+    $("otc-analysis").textContent=running?"خاموش‌کردن تحلیل خودکار":"روشن‌کردن تحلیل خودکار";
+    if(running){analyze();timer=setInterval(analyze,15000);}else{clearInterval(timer);timer=null;}
   });
-  observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
-
-  const head = $("otc-head");
-  let drag = null;
-  head.addEventListener("pointerdown", e => {
-    if (e.target.closest("button")) return;
-    e.preventDefault();
-    const r = root.getBoundingClientRect();
-    drag = { id:e.pointerId, x:e.clientX, y:e.clientY, left:r.left, top:r.top };
-    head.classList.add("otc-dragging");
-    try { head.setPointerCapture(e.pointerId); } catch (_) {}
-  });
-  head.addEventListener("pointermove", e => {
-    if (!drag || e.pointerId !== drag.id) return;
-    e.preventDefault();
-    const maxLeft = Math.max(0, innerWidth - root.offsetWidth);
-    const maxTop = Math.max(0, innerHeight - Math.min(root.offsetHeight, 48));
-    root.style.left = Math.max(0, Math.min(maxLeft, drag.left+e.clientX-drag.x))+"px";
-    root.style.top = Math.max(0, Math.min(maxTop, drag.top+e.clientY-drag.y))+"px";
-    root.style.right = "auto"; root.style.bottom = "auto";
-  });
-  const stop = e => {
-    if (drag && (!e || e.pointerId === drag.id)) {
-      drag = null;
-      head.classList.remove("otc-dragging");
-    }
-  };
-  head.addEventListener("pointerup", stop);
-  head.addEventListener("pointercancel", stop);
-  head.addEventListener("lostpointercapture", stop);
-  $("otc-min").addEventListener("click", () => {
-    root.classList.toggle("otc-collapsed");
-    $("otc-min").textContent = root.classList.contains("otc-collapsed") ? "+" : "—";
-  });
+  $("otc-refresh").addEventListener("click",refresh);
+  $("otc-symbol").addEventListener("change",()=>{refresh();if(running)analyze();});
+  $("otc-tf").addEventListener("change",()=>{refresh();if(running)analyze();});
+  function total(){const a=Number($("otc-amount").value),n=Number($("otc-count").value);$("otc-total").textContent=Number.isFinite(a)&&a>0&&Number.isInteger(n)&&n>=1&&n<=1000?fmt(a*n):"—";}
+  $("otc-amount").addEventListener("input",total);$("otc-count").addEventListener("input",total);
+  $("otc-min").addEventListener("click",()=>{root.classList.toggle("otc-collapsed");$("otc-min").textContent=root.classList.contains("otc-collapsed")?"+":"—";});
+  const head=$("otc-head");let drag=null;
+  head.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;const r=root.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top};try{head.setPointerCapture(e.pointerId);}catch(_){}});
+  head.addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;e.preventDefault();root.style.left=Math.max(0,Math.min(innerWidth-root.offsetWidth,drag.left+e.clientX-drag.x))+"px";root.style.top=Math.max(0,Math.min(innerHeight-40,drag.top+e.clientY-drag.y))+"px";root.style.right="auto";});
+  const stop=e=>{if(drag&&(!e||e.pointerId===drag.id))drag=null;};head.addEventListener("pointerup",stop);head.addEventListener("pointercancel",stop);head.addEventListener("lostpointercapture",stop);
+  total();loadSymbols().catch(e=>{setStatus("خطای اتصال");$("otc-reason").textContent=e.message;});
+  window.addEventListener("pagehide",()=>{clearInterval(timer);});
 })();
