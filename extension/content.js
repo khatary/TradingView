@@ -1,9 +1,20 @@
 (() => {
   "use strict";
   const host = location.hostname.toLowerCase();
-  const platform = host.includes("pocketoption") ? "pocket-option" : host.includes("quotex.com") || host.includes("quotex.io") ? "quotex" : (host === "trade.study" || host.endsWith(".trade.study")) ? "trade-study" : null;
+  const platform = host.includes("pocketoption") ? "pocket-option" : (host === "quotex.com" || host.endsWith(".quotex.com") || host === "quotex.io" || host.endsWith(".quotex.io")) ? "quotex" : (host === "trade.study" || host.endsWith(".trade.study")) ? "trade-study" : null;
   const path = location.pathname.toLowerCase();
-  const accountType = platform === "trade-study" ? (path.includes("/g-trading") ? "گلد • واقعی" : path.includes("/quick-high-low/") ? "USD • واقعی" : "حساب Trade Study") : platform === "quotex" ? (path.includes("/demo-trade") ? "دمو" : path.includes("/tournament-trade/") ? "مسابقه‌ای" : path === "/fa/trade" || path === "/trade" ? "واقعی" : "حساب Quotex") : "حساب نامشخص";
+  function detectAccountType() {
+    const p = location.pathname.toLowerCase().replace(/\\/+$/, "") || "/";
+    if (platform === "trade-study") return p.includes("/g-trading") ? "گلد • واقعی" : p.includes("/quick-high-low/") ? "USD • واقعی" : "حساب Trade Study";
+    if (platform === "quotex") {
+      if (p.includes("tournament-trade") || p.includes("/tournament")) return "مسابقه‌ای";
+      if (p.includes("demo-trade") || p.includes("/demo")) return "دمو";
+      if (p === "/trade" || p.endsWith("/trade") || p.includes("/trade/")) return "واقعی";
+      return "مسیر نامشخص";
+    }
+    return "حساب نامشخص";
+  }
+  let accountType = detectAccountType();
   if (!platform || window.__OTC_TRADER_PANEL__) return;
   window.__OTC_TRADER_PANEL__ = true;
   const API = "https://otc-trader-analysis.samibamry93.workers.dev";
@@ -34,6 +45,17 @@
   $("otc-platform").textContent = platform.toUpperCase();
   $("otc-account").textContent = accountType;
   $("otc-platform-status").textContent = platform;
+  let lastRoute = location.pathname + location.search;
+  function syncAccountRoute() {
+    const route = location.pathname + location.search;
+    if (route === lastRoute) return;
+    lastRoute = route;
+    accountType = detectAccountType();
+    $("otc-account").textContent = accountType;
+    if (platform === "quotex") $("otc-reason").textContent = "نوع حساب شناسایی‌شده: " + accountType;
+  }
+  window.addEventListener("popstate", syncAccountRoute);
+  setInterval(syncAccountRoute, 1000);
   let symbols = [], running = false, busy = false, timer = null;
   const fmt = n => Number(n).toLocaleString(undefined,{maximumFractionDigits:6});
   function setStatus(s){ $("otc-data-status").textContent=s; }
