@@ -76,10 +76,13 @@
     setStatus("دریافت کندل…");
     try{
       const tf=$("otc-tf").value;
-      const data=await api("/market/candles?platform="+platform+"&symbol="+encodeURIComponent(symbol)+"&tf="+tf+"&limit=120");
+      const data=await api("/market/live?platform="+platform+"&symbol="+encodeURIComponent(symbol)+"&tf="+tf);
       draw(data.candles||[]);
-      setStatus((data.candles||[]).length+" کندل بسته‌شده");
-      $("otc-reason").textContent="آخرین قیمت: "+(data.candles?.length?fmt(data.candles[data.candles.length-1].close):"ناموجود")+" | پرداخت: "+(data.payout?.value??"نامشخص");
+      const live=data.currentCandle;
+      const last=data.candles?.length?data.candles[data.candles.length-1]:null;
+      const price=live?live.close:(last?last.close:null);
+      setStatus(live?"قیمت زنده • کندل در حال تشکیل":data.dataStatus==="no-data"?"داده موجود نیست":"آخرین کندل دریافت شد");
+      $("otc-reason").textContent="آخرین قیمت: "+(price!==null?fmt(price):"ناموجود")+" | "+(live?"در حال تغییر":"کندل جاری دریافت نشد")+" | پرداخت: "+(data.payout?.value??"نامشخص");
     }catch(e){setStatus("خطای داده");$("otc-reason").textContent=e.message;draw([]);}
   }
   async function analyze(){
