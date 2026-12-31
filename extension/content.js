@@ -4,7 +4,7 @@
   const platform = host.includes("pocketoption") ? "pocket-option" : (host === "quotex.com" || host.endsWith(".quotex.com") || host === "quotex.io" || host.endsWith(".quotex.io")) ? "quotex" : (host === "trade.study" || host.endsWith(".trade.study")) ? "trade-study" : null;
   const path = location.pathname.toLowerCase();
   function detectAccountType() {
-    const p = location.pathname.toLowerCase().replace(/\\/+$/, "") || "/";
+    const p = location.pathname.toLowerCase().replace(/\/+$/, "") || "/";
     if (platform === "trade-study") return p.includes("/g-trading") ? "گلد • واقعی" : p.includes("/quick-high-low/") ? "USD • واقعی" : "حساب Trade Study";
     if (platform === "quotex") {
       if (p.includes("tournament-trade") || p.includes("/tournament")) return "مسابقه‌ای";
