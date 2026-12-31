@@ -108,19 +108,30 @@
   let drag = null;
   head.addEventListener("pointerdown", e => {
     if (e.target.closest("button")) return;
+    e.preventDefault();
     const r = root.getBoundingClientRect();
-    drag = { x:e.clientX, y:e.clientY, left:r.left, top:r.top };
-    head.setPointerCapture(e.pointerId);
+    drag = { id:e.pointerId, x:e.clientX, y:e.clientY, left:r.left, top:r.top };
+    head.classList.add("otc-dragging");
+    try { head.setPointerCapture(e.pointerId); } catch (_) {}
   });
   head.addEventListener("pointermove", e => {
-    if (!drag) return;
-    root.style.left = Math.max(0, Math.min(innerWidth-root.offsetWidth, drag.left+e.clientX-drag.x))+"px";
-    root.style.top = Math.max(0, Math.min(innerHeight-48, drag.top+e.clientY-drag.y))+"px";
+    if (!drag || e.pointerId !== drag.id) return;
+    e.preventDefault();
+    const maxLeft = Math.max(0, innerWidth - root.offsetWidth);
+    const maxTop = Math.max(0, innerHeight - Math.min(root.offsetHeight, 48));
+    root.style.left = Math.max(0, Math.min(maxLeft, drag.left+e.clientX-drag.x))+"px";
+    root.style.top = Math.max(0, Math.min(maxTop, drag.top+e.clientY-drag.y))+"px";
     root.style.right = "auto"; root.style.bottom = "auto";
   });
-  const stop = () => { drag = null; };
+  const stop = e => {
+    if (drag && (!e || e.pointerId === drag.id)) {
+      drag = null;
+      head.classList.remove("otc-dragging");
+    }
+  };
   head.addEventListener("pointerup", stop);
   head.addEventListener("pointercancel", stop);
+  head.addEventListener("lostpointercapture", stop);
   $("otc-min").addEventListener("click", () => {
     root.classList.toggle("otc-collapsed");
     $("otc-min").textContent = root.classList.contains("otc-collapsed") ? "+" : "—";
