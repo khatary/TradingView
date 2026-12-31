@@ -1,4 +1,4 @@
-name: Validate OTC Trader
+name: Validate and package OTC Trader
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 jobs:
-  worker-tests:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,3 +19,13 @@ jobs:
         run: npm test
       - name: Check extension JavaScript syntax
         run: node --check extension/content.js
+      - name: Validate extension manifest
+        run: node -e "const m=require('./extension/manifest.json'); if(m.manifest_version!==3 || !m.content_scripts?.length) process.exit(1)"
+      - name: Package Kiwi extension
+        run: cd extension && zip -r ../otc-trader-kiwi.zip manifest.json content.js panel.css
+      - uses: actions/upload-artifact@v4
+        with:
+          name: otc-trader-kiwi-extension
+          path: otc-trader-kiwi.zip
+          if-no-files-found: error
+          retention-days: 30
