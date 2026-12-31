@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "OTC Trader — Floating Analysis Panel",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "پنل شناور تحلیل برای Trade Study و Quotex؛ تشخیص حساب واقعی، دمو، مسابقه و Gold.",
   "permissions": [
     "storage"
@@ -17,7 +17,12 @@
         "https://*.quotex.com/*",
         "https://*.quotex.io/*",
         "https://*.trade.study/*",
-        "https://trade.study/*"
+        "https://trade.study/*",
+        "https://pocketoption.com/*",
+        "https://pocketoption.net/*",
+        "https://*.pocketoption.net/*",
+        "https://po.trade/*",
+        "https://*.po.trade/*"
       ],
       "js": [
         "content.js"
